@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>勤務指定表 - 伏見郵便局 集荷班</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600&family=Noto+Sans+JP:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  body { font-family: "Meiryo", "Hiragino Kaku Gothic ProN", sans-serif; margin: 0; padding: 0; background-color: #f4f7f6; font-size: 12px; }
+  
+  /* ===== おしゃれなオープニング画面 ===== */
+  #openingScreen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: #1a1a2e;
+    z-index: 11000;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  /* 背景の光の円 */
+  #openingScreen::before {
+    content: '';
+    position: absolute;
+    width: 500px; height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(100,150,255,0.08) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{transform:translate(-50%,-50%) scale(1);opacity:0.5} 50%{transform:translate(-50%,-50%) scale(1.2);opacity:1} }
+
+  /* 細い水平線 */
+  .opening-line {
+    width: 1px;
+    height: 60px;
+    background: linear-gradient(to bottom, transparent, rgba(200,210,255,0.5), transparent);
+    margin: 20px 0;
+    animation: lineGrow 1.5s ease forwards;
+  }
+  @keyframes lineGrow { from{height:0;opacity:0} to{height:60px;opacity:1} }
+
+  .opening-badge {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-weight: 300;
+    letter-spacing: 0.3em;
+    font-size: 10px;
+    color: rgba(180,190,255,0.7);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    animation: fadeUp 1s ease 0.3s both;
+  }
+
+  .opening-title-ja {
+    font-family: 'Noto Serif JP', serif;
+    font-weight: 300;
+    font-size: 28px;
+    color: #e8ecff;
+    letter-spacing: 0.15em;
+    text-align: center;
+    line-height: 1.8;
+    animation: fadeUp 1s ease 0.5s both;
+  }
+
+  .opening-title-ja span {
+    display: block;
+    font-size: 13px;
+    font-weight: 300;
+    color: rgba(180,190,255,0.6);
+    letter-spacing: 0.4em;
+    margin-bottom: 10px;
+  }
+
+  .opening-subtitle {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-weight: 300;
+    font-size: 11px;
+    color: rgba(150,165,255,0.5);
+    letter-spacing: 0.5em;
+    margin-top: 20px;
+    animation: fadeUp 1s ease 0.7s both;
+  }
+
+  .tap-hint {
+    position: absolute;
+    bottom: 50px;
+    font-family: 'Noto Sans JP', sans-serif;
+    font-weight: 300;
+    font-size: 10px;
+    color: rgba(180,190,255,0.4);
+    letter-spacing: 0.4em;
+    animation: blinkSoft 2s ease-in-out infinite 1s;
+  }
+  @keyframes blinkSoft { 0%,100%{opacity:0.3} 50%{opacity:0.8} }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+  /* 装飾の点 */
+  .dot-accent {
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: rgba(150,170,255,0.4);
+    margin: 0 8px;
+    display: inline-block;
+  }
+
+  /* ===== メインコンテンツ ===== */
+  #appContent { display: none; padding: 10px; }
+
+  .title-area {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .title-left {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .title-row1 { display: flex; align-items: center; }
+  h2 { color: #333; font-size: 15px; margin: 0; white-space: nowrap; }
+
+  .title-row2 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .title-sep { color: #bbb; font-size: 13px; flex-shrink: 0; }
+
+  .date-setter-inline {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .date-setter-inline label { font-size: 11px; color: #888; white-space: nowrap; }
+  .date-setter-inline input {
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 2px 4px;
+    font-size: 12px;
+    width: 116px;
+  }
+
+  .period {
+    font-size: 11px;
+    color: #d0021b;
+    font-weight: bold;
+    white-space: nowrap;
+  }
+  
+  .btn-group { display: flex; gap: 4px; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; padding-bottom: 2px; scrollbar-width: none; -ms-overflow-style: none; }
+  .btn-group::-webkit-scrollbar { display: none; } 
+  .btn-group button { padding: 8px 6px; flex-shrink: 0; }
+
+  .file-save-btn { background-color: #5ac8fa; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; }
+  .file-load-btn { background-color: #ff9500; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; }
+  .save-btn { background-color: #007aff; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; }
+  .save-img-direct-btn { background-color: #34c759; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; }
+  .ai-btn { background-color: #af52de; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; }
+  
+  .capture-wrapper { background-color: #fff; padding: 10px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+  .table-container { width: 100%; overflow-x: auto; background-color: white; border-left: 1px solid #777; scroll-behavior: smooth; }
+  table { border-collapse: collapse; width: max-content; font-size: 11px; border-right: 1px solid #777; background-color: white; } 
+  th, td { border: 1px solid #777; padding: 0; text-align: center; vertical-align: middle; white-space: nowrap; height: 26px; box-sizing: border-box; } 
+  th { background-color: #e2e8f0; padding: 2px 0; font-weight: normal; }
+  .date-col { width: 38px; min-width: 38px; }
+  .sticky-col1 { position: sticky; left: 0; z-index: 2; background-color: #f8fafc; width: 75px; min-width: 75px; border-left: none !important; box-shadow: inset 1px 0 0 #777, inset -1px 0 0 #777; }
+  .sticky-col2 { position: sticky; left: 75px; z-index: 2; background-color: #f8fafc; width: 35px; min-width: 35px; font-size: 10px; box-shadow: inset -1px 0 0 #777; }
+  th.sticky-col1, th.sticky-col2 { z-index: 3; background-color: #cbd5e1; font-weight: bold; }
+  .text-red { color: #ff0000 !important; font-weight: bold; }   
+  .text-darkgreen { color: #006400 !important; font-weight: bold; } 
+  .text-purple { color: #800080 !important; font-weight: bold; } 
+  .today-header { border-bottom: 2px solid #007aff !important; background-color: rgba(0, 122, 255, 0.25) !important; }
+  .today-col { background-color: rgba(0, 122, 255, 0.15) !important; }
+  select { width: 100%; height: 100%; border: none; outline: none; text-align: center; text-align-last: center; font-size: 11px; background-color: transparent; appearance: none; color: #000; cursor: pointer; }
+  .bg-holiday { background-color: #ffff00 !important; }
+  .row-shitei td { background-color: #ffffff; }
+  .row-henkou td { background-color: #fafafa; border-bottom: 2px solid #777; }
+  .row-shitei td.sticky-col1 { border-bottom: 2px solid #777; }
+  .outlined-text { font-size: 18px !important; font-weight: 900 !important; -webkit-text-stroke: 1.0px #000; padding-top: 4px !important; }
+  .color-1 { color: #007aff !important; } .color-2 { color: #ff3b30 !important; } .color-3 { color: #34c759 !important; } 
+  .color-4 { color: #9370DB !important; } .color-5 { color: #ff9500 !important; } .color-6 { color: #32ade6 !important; } .color-7 { color: #ffd600 !important; }
+
+  #loadingOverlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 10000; color: white; justify-content: center; align-items: center; flex-direction: column; }
+  #loadingOverlay .spinner { border: 4px solid rgba(255,255,255,0.3); border-top: 4px solid white; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 15px; }
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+  #aiModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 9999; justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; }
+  .ai-modal-content { background: white; padding: 20px; border-radius: 10px; width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 10px; }
+  .ai-modal-content h3 { margin: 0 0 5px 0; font-size: 15px; }
+  .ai-modal-content textarea { width: 100%; height: 250px; font-family: monospace; font-size: 11px; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+  .ai-modal-content .modal-btns { display: flex; justify-content: space-between; gap: 10px; margin-top: 5px; }
+  .ai-modal-content button { padding: 10px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; flex: 1; }
+  .btn-apply { background: #34c759; color: white; }
+  .btn-close { background: #8e8e93; color: white; }
+</style>
+</head>
+<body>
+
+  <!-- ===== おしゃれなオープニング ===== -->
+  <div id="openingScreen" onclick="startApp()">
+    <div class="opening-badge">FUSHIMI POST OFFICE</div>
+    <div class="opening-line"></div>
+    <div class="opening-title-ja">
+      <span>集 荷 班</span>
+      勤務指定表
+    </div>
+    <div class="opening-subtitle">
+      <span class="dot-accent"></span>
+      SHIFT MANAGEMENT SYSTEM
+      <span class="dot-accent"></span>
+    </div>
+    <div class="tap-hint">TAP TO ENTER</div>
+  </div>
+
+  <div id="appContent">
+    <div id="loadingOverlay">
+      <div class="spinner"></div>
+      <div style="font-size: 16px; font-weight: bold; margin-bottom: 5px;">📸 画像を生成中...</div>
+      <div style="font-size: 12px; color:#ddd;">※Safari以外のアプリだとフリーズする場合があります</div>
+    </div>
+
+    <div id="captureArea" class="capture-wrapper">
+      <div class="title-area">
+        <div class="title-left">
+          <!-- 1段目：タイトル -->
+          <div class="title-row1">
+            <h2>伏見集荷班 勤務指定表</h2>
+          </div>
+          <!-- 2段目：開始日＋期間 -->
+          <div class="title-row2">
+            <div class="date-setter-inline no-capture">
+              <label>開始日:</label>
+              <input type="date" id="startDate" onchange="playSelect()">
+            </div>
+            <span class="title-sep">｜</span>
+            <div id="displayPeriod" class="period">---</div>
+          </div>
+        </div>
+        <!-- ボタン群 -->
+        <div class="btn-group no-capture">
+          <button class="ai-btn" onclick="playSelect(); document.getElementById('aiModal').style.display='flex'">🤖AI取込</button>
+          <button class="file-save-btn" onclick="exportToFile()">⬆️ファイル保存</button>
+          <button class="file-load-btn" onclick="playSelect(); importFromFile()">⬇️復元</button>
+          <button class="save-btn" onclick="saveData()">💾保存</button>
+          <button class="save-img-direct-btn" onclick="playSelect(); saveImageDirectly()">💾画像を保存</button>
+        </div>
+      </div>
+      
+      <div class="table-container" id="mainContainer">
+        <table id="shiftTable">
+          <thead>
+            <tr id="headerRowTop">
+              <th class="sticky-col1" rowspan="2">氏名</th>
+              <th class="sticky-col2" rowspan="2">区別</th>
+            </tr>
+            <tr id="headerRowBottom"></tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="aiModal">
+      <div class="ai-modal-content">
+        <h3>🤖 AIデータ取り込み</h3>
+        <div style="font-size:11px; color:#555;">AIが生成したテキストを下の枠に貼り付けて「適用」を押してください。</div>
+        <textarea id="aiInput" placeholder='ここにデータをペースト...'></textarea>
+        <div class="modal-btns">
+          <button class="btn-close" onclick="playSelect(); document.getElementById('aiModal').style.display='none'">キャンセル</button>
+          <button class="btn-apply" onclick="applyAIData()">一括適用する</button>
+        </div>
+      </div>
+    </div>
+
+    <input type="file" id="fileInput" accept=".json" style="display: none;">
+  </div>
+
+  <script>
+    let audioCtx = null;
+    
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    const keepAudioAlive = () => { if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); };
+    document.addEventListener('touchstart', keepAudioAlive, { passive: true });
+    document.addEventListener('click', keepAudioAlive, { passive: true });
+    document.addEventListener('scroll', keepAudioAlive, { passive: true, capture: true });
+
+    function startApp() {
+      initAudio();
+      playFanfare();
+      document.getElementById('openingScreen').style.display = 'none';
+      document.getElementById('appContent').style.display = 'block';
+    }
+
+    function playFanfare() {
+      initAudio();
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      const notes = [
+        {f: 392.00, d: 0.12}, {f: 392.00, d: 0.12}, {f: 392.00, d: 0.12}, {f: 523.25, d: 0.6}
+      ];
+      let startTime = t;
+      notes.forEach((note, i) => {
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator(); 
+        const gain = audioCtx.createGain();
+        osc1.type = 'square'; osc1.frequency.value = note.f;
+        osc2.type = 'sawtooth'; osc2.frequency.value = note.f * 1.005;
+        osc1.connect(gain); osc2.connect(gain); gain.connect(audioCtx.destination);
+        gain.gain.setValueAtTime(0, startTime);
+        gain.gain.linearRampToValueAtTime(0.04, startTime + 0.02);
+        if (i === notes.length - 1) {
+          gain.gain.setValueAtTime(0.04, startTime + note.d - 0.2);
+          gain.gain.linearRampToValueAtTime(0, startTime + note.d);
+        } else {
+          gain.gain.setValueAtTime(0.04, startTime + note.d - 0.02);
+          gain.gain.linearRampToValueAtTime(0, startTime + note.d);
+        }
+        osc1.start(startTime); osc2.start(startTime);
+        osc1.stop(startTime + note.d); osc2.stop(startTime + note.d);
+        startTime += note.d + 0.04;
+      });
+    }
+
+    function playSelect() {
+      initAudio();
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.05);
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.05);
+    }
+
+    function playSave() {
+      initAudio();
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(659.25, t);      
+      osc.frequency.setValueAtTime(880.00, t + 0.1);  
+      osc.frequency.setValueAtTime(1318.51, t + 0.2); 
+      gain.gain.setValueAtTime(0.05, t);
+      gain.gain.setValueAtTime(0.05, t + 0.3);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(t + 0.5);
+    }
+
+    function playTick() {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.02, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.02);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.02);
+    }
+
+    let lastScrollLeft = 0;
+    const container = document.getElementById('mainContainer');
+    container.addEventListener('scroll', () => {
+      initAudio();
+      if (Math.abs(container.scrollLeft - lastScrollLeft) > 35) {
+        playTick();
+        lastScrollLeft = container.scrollLeft;
+      }
+    });
+
+    const holidays = ["2026-01-01","2026-01-12","2026-02-11","2026-02-23","2026-03-20","2026-04-29","2026-05-03","2026-05-04","2026-05-05","2026-05-06","2026-07-20","2026-08-11","2026-09-21","2026-09-22","2026-09-23","2026-10-12","2026-11-03","2026-11-23"];
+    const names = ["栗田 昌俊","岡崎 安浩","菅原 みづほ","倉持 祥","田中 勝也","吹田 将基","住友 正","北山 圭介","山田 佳之","田嶋 治","北村 学"];
+    const shiftsShitei = ["","週休","非番","祝日","日４","日５","日６","中１","中２","中３","中４","夜１"];
+    const shiftsCourse = ["","営業","1","2","3","4","5","6","7","年休","計年","冬期","MC"];
+
+    const MASTER_STORE_KEY = 'Fushimi_Master_Data'; 
+    const LAST_DATE_KEY = 'Fushimi_Last_Date_Value';
+    let currentDates = [];
+
+    function updateTableDates() {
+      const startVal = document.getElementById("startDate").value;
+      if(!startVal) return;
+      localStorage.setItem(LAST_DATE_KEY, startVal);
+      const startDate = new Date(startVal);
+      currentDates = [];
+      let d = new Date(startDate);
+      for(let i=0; i<28; i++) { currentDates.push(new Date(d)); d.setDate(d.getDate() + 1); }
+      renderHeader(); 
+      renderBody();
+      const endDate = currentDates[27];
+      document.getElementById("displayPeriod").textContent = `令和${startDate.getFullYear()-2018}年 ${startDate.getMonth()+1}/${startDate.getDate()} 〜 ${endDate.getMonth()+1}/${endDate.getDate()}`;
+    }
+
+    function renderHeader() {
+      const headerTop = document.getElementById("headerRowTop");
+      const headerBottom = document.getElementById("headerRowBottom");
+      while (headerTop.cells.length > 2) headerTop.deleteCell(2);
+      headerBottom.innerHTML = "";
+      const daysArr = ["日","月","火","水","木","金","土"];
+      const todayStr = new Date().toLocaleDateString('sv-SE');
+      currentDates.forEach(date => {
+        const dateStr = date.toLocaleDateString('sv-SE');
+        const thDay = document.createElement("th"); thDay.className = "date-col"; 
+        const thWeek = document.createElement("th"); thWeek.className = "date-col"; thWeek.textContent = `(${daysArr[date.getDay()]})`;
+        if (dateStr === todayStr) { 
+          thDay.classList.add("today-header"); thWeek.classList.add("today-header"); 
+          thDay.innerHTML = `<div style="font-size:7px;color:red;">今日</div>${date.getMonth()+1}/${date.getDate()}`; 
+        } else { thDay.textContent = `${date.getMonth()+1}/${date.getDate()}`; }
+        if (holidays.includes(dateStr)) { thDay.className += " text-purple"; thWeek.className += " text-purple"; }
+        else if (date.getDay() === 0) { thDay.className += " text-red"; thWeek.className += " text-red"; }
+        else if (date.getDay() === 6) { thDay.className += " text-darkgreen"; thWeek.className += " text-darkgreen"; }
+        headerTop.appendChild(thDay); headerBottom.appendChild(thWeek);
+      });
+    }
+
+    function renderBody() {
+      const tbody = document.getElementById("tableBody"); 
+      tbody.innerHTML = "";
+      const master = JSON.parse(localStorage.getItem(MASTER_STORE_KEY)) || {};
+      const todayStr = new Date().toLocaleDateString('sv-SE');
+      names.forEach(name => {
+        let tr1 = document.createElement("tr"); tr1.className = "row-shitei";
+        let tdName = document.createElement("td"); tdName.className = "sticky-col1"; tdName.rowSpan = 2; tdName.textContent = name; 
+        let tdType1 = document.createElement("td"); tdType1.className = "sticky-col2"; tdType1.textContent = "指定"; 
+        let tr2 = document.createElement("tr"); tr2.className = "row-henkou";
+        let tdType2 = document.createElement("td"); tdType2.className = "sticky-col2"; tdType2.textContent = "コース"; 
+        if (name === "住友 正") {
+          tdName.style.backgroundColor = "#f7f7f7";  
+          tdType1.style.backgroundColor = "#f7f7f7"; 
+          tdType2.style.backgroundColor = "#f7f7f7"; 
+        }
+        tr1.appendChild(tdName); tr1.appendChild(tdType1); tr2.appendChild(tdType2);
+        currentDates.forEach(date => {
+          const dateStr = date.toLocaleDateString('sv-SE');
+          let data = master[`${name}_${dateStr}`] || { shitei: "", course: "" };
+          let td1 = document.createElement("td"); td1.className = (dateStr === todayStr) ? "date-col today-col" : "date-col";
+          let sel1 = createSelect(shiftsShitei, data.shitei, name, dateStr, "shitei"); td1.appendChild(sel1); tr1.appendChild(td1);
+          let td2 = document.createElement("td"); td2.className = (dateStr === todayStr) ? "date-col today-col" : "date-col";
+          let sel2 = createSelect(shiftsCourse, data.course, name, dateStr, "course"); td2.appendChild(sel2); tr2.appendChild(td2);
+          updateStyle(sel1, sel2, td1, td2);
+        });
+        tbody.appendChild(tr1); tbody.appendChild(tr2);
+      });
+    }
+
+    function createSelect(opts, val, name, date, type) {
+      let sel = document.createElement("select");
+      sel.dataset.name = name; sel.dataset.date = date; sel.dataset.type = type;
+      opts.forEach(o => { let opt = document.createElement("option"); opt.value = o; opt.textContent = o; if(o===val) opt.selected=true; sel.appendChild(opt); });
+      sel.onchange = function() {
+        playSelect(); 
+        const tr = this.closest('tr');
+        const idx = this.parentElement.cellIndex;
+        let s1, s2, t1, t2;
+        if(type === "shitei") {
+          s1 = this; t1 = this.parentElement;
+          t2 = tr.nextElementSibling.cells[idx-1]; s2 = t2.querySelector('select');
+        } else {
+          s2 = this; t2 = this.parentElement;
+          t1 = tr.previousElementSibling.cells[idx+1]; s1 = t1.querySelector('select');
+        }
+        updateStyle(s1, s2, t1, t2);
+        saveSingleChange(name, date, type, this.value);
+      };
+      return sel;
+    }
+
+    function updateStyle(s1, s2, t1, t2) {
+      t1.classList.remove("bg-holiday"); t2.classList.remove("bg-holiday");
+      if(["週休","非番","祝日"].includes(s1.value) || ["年休","計年","冬期"].includes(s2.value)) { 
+        t1.classList.add("bg-holiday"); t2.classList.add("bg-holiday"); 
+      }
+      s2.classList.remove("outlined-text","color-1","color-2","color-3","color-4","color-5","color-6","color-7");
+      if(s2.value && !["年休","計年","冬期","営業","MC"].includes(s2.value)) { 
+        s2.classList.add("outlined-text", "color-"+s2.value); 
+      }
+    }
+
+    function saveSingleChange(name, date, type, value) {
+      const master = JSON.parse(localStorage.getItem(MASTER_STORE_KEY)) || {};
+      const key = `${name}_${date}`;
+      if(!master[key]) master[key] = {};
+      master[key][type] = value;
+      localStorage.setItem(MASTER_STORE_KEY, JSON.stringify(master));
+    }
+
+    function saveData() {
+      const master = JSON.parse(localStorage.getItem(MASTER_STORE_KEY)) || {};
+      const startVal = document.getElementById("startDate").value;
+      document.querySelectorAll('select').forEach(sel => {
+        const key = `${sel.dataset.name}_${sel.dataset.date}`;
+        if(!master[key]) master[key] = {};
+        master[key][sel.dataset.type] = sel.value;
+      });
+      localStorage.setItem(MASTER_STORE_KEY, JSON.stringify(master));
+      localStorage.setItem(LAST_DATE_KEY, startVal); 
+      playSave(); 
+      setTimeout(() => alert("保存しました"), 100);
+    }
+
+    function applyAIData() {
+      const text = document.getElementById('aiInput').value;
+      if(!text) { alert("データが入力されていません。"); return; }
+      try {
+        const aiData = JSON.parse(text);
+        if(!aiData.startDate || !aiData.shifts) throw new Error("フォーマットが違います");
+        const master = JSON.parse(localStorage.getItem(MASTER_STORE_KEY)) || {};
+        const startDate = new Date(aiData.startDate);
+        aiData.shifts.forEach(staff => {
+          if(staff.name === "田口 裕行") return;
+          let d = new Date(startDate);
+          for(let i=0; i<staff.shitei.length; i++) {
+            const dateStr = d.toLocaleDateString('sv-SE');
+            const key = `${staff.name}_${dateStr}`;
+            if(!master[key]) master[key] = {};
+            master[key].shitei = staff.shitei[i] || "";
+            master[key].course = staff.course[i] || "";
+            d.setDate(d.getDate() + 1);
+          }
+        });
+        localStorage.setItem(MASTER_STORE_KEY, JSON.stringify(master));
+        localStorage.setItem(LAST_DATE_KEY, aiData.startDate);
+        playSave(); 
+        setTimeout(() => {
+          alert("AIからのデータを上書き保存しました！画面を更新します。");
+          document.getElementById('aiModal').style.display='none';
+          location.reload();
+        }, 300);
+      } catch(e) {
+        alert("読み込みエラー: AIが作成したコードをすべて正確にコピーできているか確認してください。\n" + e.message);
+      }
+    }
+
+    async function exportToFile() {
+      playSelect();
+      saveData();
+      const dataStr = localStorage.getItem(MASTER_STORE_KEY);
+      const dateVal = localStorage.getItem(LAST_DATE_KEY);
+      const backupData = { shifts: JSON.parse(dataStr), startDate: dateVal };
+      const today = new Date();
+      const blob = new Blob([JSON.stringify(backupData)], {type: "application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `勤務表_${today.getFullYear()}${today.getMonth()+1}${today.getDate()}.json`; a.click();
+    }
+
+    function importFromFile() { document.getElementById('fileInput').click(); }
+    document.getElementById('fileInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if(imported.shifts) {
+            localStorage.setItem(MASTER_STORE_KEY, JSON.stringify(imported.shifts));
+            if(imported.startDate) localStorage.setItem(LAST_DATE_KEY, imported.startDate);
+            playSave(); 
+            setTimeout(() => { alert("復元完了！"); location.reload(); }, 300);
+          }
+        } catch (err) { alert("形式が違います"); }
+      };
+      reader.readAsText(file);
+    });
+
+    function saveImageDirectly() {
+      const area = document.getElementById("captureArea");
+      const container = document.getElementById("mainContainer");
+      const btns = document.querySelectorAll('.no-capture');
+      const stickies = document.querySelectorAll('.sticky-col1, .sticky-col2');
+      const loading = document.getElementById("loadingOverlay");
+
+      loading.style.display = 'flex';
+      btns.forEach(b => b.style.display = 'none');
+
+      container.style.overflowX = 'visible';
+      container.style.width = 'max-content';
+      area.style.width = 'max-content';
+      stickies.forEach(el => { el.style.position = 'static'; el.style.boxShadow = 'none'; });
+
+      const selects = area.querySelectorAll('select');
+      const replacements = [];
+      selects.forEach(sel => {
+        const div = document.createElement('div');
+        div.textContent = sel.value;
+        div.className = sel.className; 
+        div.style.display = 'flex';
+        div.style.alignItems = 'center';
+        div.style.justifyContent = 'center';
+        div.style.width = '100%';
+        div.style.height = '100%';
+        div.style.fontSize = '11px';
+        div.style.fontWeight = 'bold';
+        sel.parentNode.insertBefore(div, sel);
+        sel.style.display = 'none';
+        replacements.push({ sel, div });
+      });
+
+      setTimeout(() => {
+        html2canvas(area, { scale: 1.5, useCORS: true, backgroundColor: '#ffffff', logging: false }).then(canvas => {
+          replacements.forEach(item => { item.sel.style.display = ''; item.div.remove(); });
+          container.style.overflowX = 'auto'; container.style.width = '100%'; area.style.width = 'auto';
+          stickies.forEach(el => { el.style.position = ''; el.style.boxShadow = ''; });
+          btns.forEach(b => b.style.display = '');
+          loading.style.display = 'none';
+          const today = new Date();
+          const filename = `勤務指定表_${today.getFullYear()}${today.getMonth()+1}${today.getDate()}.jpg`;
+          canvas.toBlob(blob => {
+            if(!blob) throw new Error("Blob creation failed");
+            playSave(); 
+            if (navigator.share) {
+              const file = new File([blob], filename, { type: "image/jpeg" });
+              navigator.share({ files: [file] }).catch(err => { fallbackOpenImage(blob, filename); });
+            } else { fallbackOpenImage(blob, filename); }
+          }, "image/jpeg", 0.9);
+        }).catch(err => {
+          console.error(err);
+          replacements.forEach(item => { item.sel.style.display = ''; item.div.remove(); });
+          container.style.overflowX = 'auto'; container.style.width = '100%'; area.style.width = 'auto';
+          stickies.forEach(el => { el.style.position = ''; el.style.boxShadow = ''; });
+          btns.forEach(b => b.style.display = '');
+          loading.style.display = 'none';
+          alert("Safari以外のアプリで開いているため、画像化がブロックされました。「Safari」で開いてからもう一度お試しください。");
+        });
+      }, 400); 
+    }
+
+    function fallbackOpenImage(blob, filename) {
+      const blobUrl = URL.createObjectURL(blob);
+      if (/iPhone|iPad|iPod|Safari/i.test(navigator.userAgent) && !/Chrome|CriOS/i.test(navigator.userAgent)) {
+        setTimeout(() => {
+          alert("画像を生成しました。\n次の画面で画像を「長押し」して「写真に追加」を選択してください。");
+          window.open(blobUrl, '_blank');
+        }, 100);
+      } else {
+        const a = document.createElement("a");
+        a.href = blobUrl; a.download = filename; a.click();
+        setTimeout(() => alert("画像を「" + filename + "」としてダウンロードしました。"), 100);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const input = document.getElementById("startDate");
+      input.addEventListener('change', updateTableDates);
+      const n = new Date(); 
+      input.value = `${n.getFullYear()}-${("0"+(n.getMonth()+1)).slice(-2)}-${("0"+n.getDate()).slice(-2)}`;
+      updateTableDates();
+    });
+  </script>
+</body>
+</html>
